@@ -75,5 +75,8 @@ system :with_values do
         !10.ns
         v8 <= _CST
         !10.ns
+        v8 <= _8b1
+        v16 <= _16hx
+        !10.ns
     end
 end

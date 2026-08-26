@@ -5632,7 +5632,8 @@ module HDLRuby::High
             # Get and check the type
             # type = str[0]
             type = str[1]
-            if ["0", "1", "z", "Z", "o", "d", "h"].include?(type) then
+            if ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+                "z", "Z", "o", "d", "h"].include?(type) then
                 # Default binary
                 type = "b"
             else
@@ -5734,6 +5735,9 @@ module HDLRuby::High
                 # Unknown type
                 return nil
             end
+            # Extends by duplicating the upper bit if the width is too 
+            # large.
+            value = value.rjust(width,value[0])
             # puts "type.width=#{type.width}, value=#{value}"
             # Create and return the value.
             return Value.new(type,value)
