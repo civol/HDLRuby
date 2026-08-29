@@ -1431,7 +1431,15 @@ module HDLRuby::High
         # NOTE:
         #  * the else part is defined through the helse method.
         #  * a behavior is created to enclose the hif.
-        def hif(condition, mode = nil, &ruby_block)
+        def hif(condition, mode = nil, other = nil, &ruby_block)
+            if mode and !mode.is_a?(Symbol) then
+              if ruby_block then
+                raise AnyError, "Error: expression hif with a block."
+              end
+              # Expression hif case: 'mode' is interpreted as the 
+              # expression of the condition is true, 'other'if it is false.
+              return EIfMaker.new(condition,mode,other)
+            end
             return if self.metaif(condition,&ruby_block)
             # Ensure there is a block.
             ruby_block = proc {} unless block_given?
@@ -3094,6 +3102,50 @@ module HDLRuby::High
 
 
     ##
+    # Class for building multiplexers from expression ifs.
+    #
+    # Note: expression if does not exist in HDLRuby, this is a syntactic
+    # sugar.
+    class EIfMaker
+      # Create a new multiplexer generator from if expression with
+      # +cond+ as boolean selection, +texpr+ the expression to use if 
+      # +cond+ is true +fexpr+ the expression to use if false.
+      # Note: +fexpr+ can be false, it it is the case, the call operator
+      # has to be used to give it.
+      def initialize(cond,texpr,fexpr = nil)
+        @cond = cond
+        @texpr = texpr
+        @fexpr = fexpr
+      end
+
+      # Replace the expression (fexpr) to use if the condition is false.
+      # If +epxr1+ is given, create an expression whose condition is expr0
+      # otherwise, use expression as fexpr.
+      def call(expr0,expr1 = nil,expr2 = nil)
+        if @fexpr then
+          if @fexpr.is_a?(EIfMaker) then
+            # Complete the fexpr.
+            @fexpr = @fexpr.call(expr0,expr1,expr2)
+          else
+            raise AnyError, "The expression to use if the condition is false is already set."
+          end
+        elsif expr1 then
+          @fexpr = EIfMaker.new(expr0,expr1,expr2)
+        else
+          @fexpr = expr0
+        end
+        return self
+      end
+
+      # Convert the expression if to an expression mux.
+      def to_expr
+        return HDLRuby::High.top_user.mux(@cond.to_expr == 0, @texpr.to_expr, @fexpr.to_expr)
+      end
+
+    end
+
+
+    ##
     # Module giving high-level expression properties
     module HExpression
         # The system type the expression has been resolved in, if any.
@@ -4615,7 +4667,15 @@ module HDLRuby::High
         #
         # NOTE: the else part is defined through the helse method.
         # def hif(condition, mode = nil, &ruby_block)
-        def hif(condition, mode = self.mode, &ruby_block)
+        def hif(condition, mode = self.mode, other = nil, &ruby_block)
+            if mode and !mode.is_a?(Symbol) then
+              if ruby_block then
+                raise AnyError, "Error: expression hif with a block."
+              end
+              # Expression hif case: 'mode' is interpreted as the 
+              # expression of the condition is true, 'other'if it is false.
+              return EIfMaker.new(condition,mode,other)
+            end
             return if self.metaif(condition,&ruby_block)
             # Ensure there is a block.
             ruby_block = proc {} unless block_given?

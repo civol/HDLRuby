@@ -71,6 +71,16 @@ hdrcc --get-tuto
 
 __What's New__
 
+For HDLRuby version 3.9.6:
+
+* Added bit extension in literals.
+
+* Added the expression hif.
+
+* Removed 'nxor' and added 'eq' instead.
+
+* Various bug fixes.
+
 For HDLRuby version 3.9.3/3.9.4/3.9.5:
 
 * Improved the graphical representation of the RTL code in SVG format for faster generation and better rendering. The tool is still experimental though.
@@ -473,7 +483,7 @@ Conditional statements, common in RTL languages, are also supported in HDLRuby. 
 
 These include:
 
-* `hif` / `helsif` / `helse` for `if`-like conditionals
+* `hif` / `helsif` / `helse` for `if`-like conditionals statements and expression.
 
 * `hcase` / `hcasez` / `hwhen` / `helse` for `case`-like conditionals
 
@@ -501,6 +511,29 @@ The conditional logic above can also be written more compactly using the `mux` e
   [cout,z] <= x.as(bit[8..0]) + mux(addbsub, y, ~y + 1)
 ```
 
+Or alternatively, the expression `hif` can be used too:
+
+```ruby
+  [cout,z} <= x.as(bit[8..0] + hif(addbsub,~y + 1, y)
+```
+
+__Note__
+
+ * The `mux` expression orders its choices by selection value, whereas the `hif` expression puts the true case first, as expected for an if condition.
+
+ * The `hif` expressions can be cascades using the dot `.` operator.
+ For example the following code can be rewritten by a simple statement as given in the next code:
+
+```ruby
+hif(x<a)    { z <= 1 }
+helsif(x<b) { z <= 2 }
+helsif(x<c) { z <= 3 }
+helse       { z <= 0 }
+```
+
+```ruby
+z <= hif(x<a,1).(x<b,2).(x<c,3,0)
+```
 
 ---
 
@@ -2179,7 +2212,7 @@ __Notes__:
 
 * Ruby does not allow overriding of the `&&`, `||`, or `?:` (ternary) operators, so they are not available in HDLRuby.
 
-  - Instead of the `?:` operator, HDLRuby provides the more general mux (multiplexer) operator.
+  - Instead of the `?:` operator, HDLRuby provides the more general mux (multiplexer) operator or expression hif operator.
 
   - HDLRuby does not provide replacements for `&&` and `||`; see the [Logic and Shift Operators](#logic-and-shift-operators) section for an explanation.
 
