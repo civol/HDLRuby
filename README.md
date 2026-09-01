@@ -71,7 +71,8 @@ hdrcc --get-tuto
 
 __What's New__
 
-For HDLRuby version 3.9.6:
+For HDLRuby version 3.9.6/3.9.7:
+* Now, `hbreak` allows end of process if present in the top hif.
 
 * Added bit extension in literals.
 
@@ -4056,7 +4057,30 @@ Parallel enumerators provide several control methods:
 
 Additionaly, it is possible to exit an enumeration loop using the following command:
 
-* `hbreak`: Exits the current enumeration loop.
+* `hbreak`: Exits the current enumeration loop, or the current process if present in the top-level `hif` branch of a process when the condition is met. This second usage helps improve the readability of reset conditions, as shown in the following code:
+
+```ruby
+par(clk.posedge) do
+  hif(reset) do
+    <do some reset work>
+    hbreak
+  end
+  <normal execution>
+end
+```
+
+The code above is equivalent to the following one, but it clearly shows that the reset is an exception.
+
+```ruby
+par(clk.posdege) do
+  hif(reset) do
+    <do some reset work>
+  end
+  helse do
+    <normanl execution>
+  end
+end
+```
 
 __Hardware Implementations of Enumerable Methods__
 

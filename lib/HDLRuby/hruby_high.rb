@@ -3142,6 +3142,22 @@ module HDLRuby::High
         return HDLRuby::High.top_user.mux(@cond.to_expr == 0, @texpr.to_expr, @fexpr.to_expr)
       end
 
+      [:"-@",:"+@",:"~", :abs,
+       :boolean, :bit, :signed, :unsigned].each do |operator|
+         define_method(operator) do
+           self.to_expr.send(operator)
+         end
+       end
+
+      [:"+",:"-",:"*",:"/",:"%",:"**",
+       :"&",:"|",:"^",
+       :"<<",:">>",# :ls,:rs,:lr,:rr, # ls, rs lr and rr are treated separately
+       :"==",:"!=",:"<",:">",:"<=",:">="].each do |operator|
+         define_method(operator) do |expr|
+           self.to_expr.send(operator,expr)
+         end
+       end
+
     end
 
 
@@ -5366,6 +5382,13 @@ module HDLRuby::High
         def width
             return 64
         end
+    end
+
+    # Extends the NilClass to act as an empty statement.
+    class ::NilClass
+      # Does nothing.
+      def hif(*args)
+      end
     end
 
     # Extends the String class for computing conversion to expression.
