@@ -2610,6 +2610,21 @@ module HDLRuby::High
             end
         end
 
+        # Auto connects signals of the system instance.
+        #
+        # NOTE: the connections are looked for automatically by name in 
+        # the system the instance is placed.
+        def auto_connect
+          # Gather the names of the signals to connect.
+          names = self.systemT.each_signal_with_included.map do |sig| 
+            sig.name
+          end
+          # Look for the right signals in the current context.
+          signals = names.map { |name| send(name) }
+          # Do the connection.
+          self.call(names.zip(signals).to_h) 
+        end
+
         # Gets an exported element (signal or system instance) by +name+.
         def get_export(name)
             return @systemT.get_export(name)

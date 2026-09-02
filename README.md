@@ -72,6 +72,9 @@ hdrcc --get-tuto
 __What's New__
 
 For HDLRuby version 3.9.6/3.9.7:
+
+* Added `auto_connect` for letting HDLRuby looking for the signals to connect to the instances.
+
 * Now, `hbreak` allows end of process if present in the top hif.
 
 * Added bit extension in literals.
@@ -565,6 +568,28 @@ In this example:
 * `dff1` uses positional connections, in the order the ports were declared in the module.
 
 It is also possible to connect only a subset of the ports at instantiation time, and to reconnect or override ports later in the code.
+
+Also, it is possible to let HDLRuby look for the signals to connect using `auto_connect` as shown in the following example:
+
+```ruby
+system :adder do
+  [8].input :x, :y
+  [8].output :z
+
+  z <= x + y
+end
+
+system :using_adder do
+
+  [8].inner :x, :y, :z
+
+  adder(:my_adder).auto_connect
+end
+```
+
+In the example above, HDLRuby will connect automatically the signals `x`, `y`, and `z` from `using_adder` to the adder `my_adder`.
+
+__Note__: Auto connection only works if the names of the signals match exactly those of the instance.
 
 ---
 
