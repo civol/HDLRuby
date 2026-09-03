@@ -19,7 +19,7 @@ end
 # A benchmark for testing the auto connection.
 system :auto_connect_bench do
 
-  [8].inner :x, :y, :z, :s
+  [8].inner :x, :y, :z #, :s # For checking non-existant signal
 
   adder8(:my_adder8).auto_connect
   adder(8).(:my_adder).auto_connect

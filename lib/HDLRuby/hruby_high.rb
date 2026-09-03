@@ -2608,6 +2608,7 @@ module HDLRuby::High
                     end
                 end
             end
+            return self
         end
 
         # Auto connects signals of the system instance.
@@ -2620,9 +2621,16 @@ module HDLRuby::High
             sig.name
           end
           # Look for the right signals in the current context.
-          signals = nil
+          signals = []
           High.top_user.instance_eval do
-            signals = names.map { |name| send(name) }
+            names.dup.each_with_index do |name,i| 
+              begin
+                signals << send(name)
+              rescue NotDefinedError => e
+                # Signal not found so no connection.
+                names.delete(name)
+              end
+            end
           end
           # Do the connection.
           self.call(names.zip(signals).to_h) 

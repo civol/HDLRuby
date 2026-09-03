@@ -589,7 +589,11 @@ end
 
 In the example above, HDLRuby will connect automatically the signals `x`, `y`, and `z` from `using_adder` to the adder `my_adder`.
 
-__Note__: Auto connection only works if the names of the signals match exactly those of the instance.
+__Notes__: 
+
+ * Auto connection only works if the names of the signals match exactly those of the instance.
+
+ * Auto connection will ignore the signals whose connection is not found.
 
 ---
 
