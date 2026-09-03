@@ -1,20 +1,28 @@
 # A test of auto connection.
 
 
-system :adder do
+system :adder8 do
   [8].input :x, :y
   [8].output :z
 
   z <= x + y
 end
 
+system :adder do |n|
+  [n].input :x, :y
+  [n].output :s
+
+  s <= x + y
+end
+
 
 # A benchmark for testing the auto connection.
 system :auto_connect_bench do
 
-  [8].inner :x, :y, :z
+  [8].inner :x, :y, :z, :s
 
-  adder(:my_adder).auto_connect
+  adder8(:my_adder8).auto_connect
+  adder(8).(:my_adder).auto_connect
 
   timed do
     x <= 0

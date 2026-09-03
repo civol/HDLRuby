@@ -2620,7 +2620,10 @@ module HDLRuby::High
             sig.name
           end
           # Look for the right signals in the current context.
-          signals = names.map { |name| send(name) }
+          signals = nil
+          High.top_user.instance_eval do
+            signals = names.map { |name| send(name) }
+          end
           # Do the connection.
           self.call(names.zip(signals).to_h) 
         end
