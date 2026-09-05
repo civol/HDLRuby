@@ -589,6 +589,17 @@ end
 
 In the example above, HDLRuby will connect automatically the signals `x`, `y`, and `z` from `using_adder` to the adder `my_adder`.
 
+Alternatively, you can ask for auto connecting specific ports by giving the port name only. For example, the above auto connection can be described as follows for signal `x`, while connection of `y` and `z` are not automatic:
+
+```ruby
+system :using_adder do
+
+  [8].inner :x, :y0, :z0
+
+  adder(:my_adder).(x:, y: y0, z: z0)
+end
+```
+
 __Notes__: 
 
  * Auto connection only works if the names of the signals match exactly those of the instance.
