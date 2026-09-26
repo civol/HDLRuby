@@ -73,6 +73,8 @@ __What's New__
 
 For HDLRuby version 3.9.6/3.9.7:
 
+* Added the expression decoder.
+
 * Added `auto_connect` for letting HDLRuby looking for the signals to connect to the instances.
 
 * Now, `hbreak` allows end of process if present in the top hif.
@@ -80,6 +82,8 @@ For HDLRuby version 3.9.6/3.9.7:
 * Added bit extension in literals.
 
 * Added the expression hif.
+
+* Added the unary logic operators for bit reduction.
 
 * Removed 'nxor' and added 'eq' instead.
 
@@ -2216,8 +2220,13 @@ __Logic and Shift Operators:__
 | :---          | :---                          |
 | `&`           | Bitwise/logical AND           |
 | `|`           | Bitwise/logical OR            |
+| `^`           | Bitwise/logical XOR           |
 | `~`           | Bitwise/logical NOT           |
+| `.&`          | Bitwise/logical AND reduction (postfix) |
+| `.|`          | Bitwise/logical OR reduction (postfix) |
+| `.^`          | Bitwise/logical XOR reduction (postfix) |
 | `mux`         | Multiplex                     |
+| `hif`         | Expression if                 |
 | `<<`/`ls`     | Left shift                    |
 | `>>`/`rs`     | Right shift                   |
 | `lr`          | Left rotate                   |
@@ -2292,7 +2301,11 @@ In HDLRuby, all logic operators are bitwise. To perform Boolean logic operations
 
 * Unary: `~`
 
-These behave the same way as their Ruby counterparts.
+* Unary Postfix: `.&`, `.|`, `.^`
+
+The binary and unary operators behave the same way as their Ruby counterparts.
+
+The unary postfix operators are specific to HDLRuby and perform the reduction of the bits of an expression using the indicated boolean operations. For example `_b101.|` results to `1` since `1 or 0 or 1=1`.
 
 __Note__: There are no Boolean (`&&`, `||`) operators in HDLRuby for two reasons:
 
@@ -3838,9 +3851,11 @@ The second construct is the `before` statement that activates a block until a gi
 
 ## Decoder
 
-The decoder library provides a new set of control statements for easily describing instruction decoders.
+The decoder library provides a new set of control statements for easily describing decoders circuits. There are three types of decoder descriptions: the procedural decoders, the bit-level decoders, and the expression decoders. They are detailed in the next sections.
 
-A decoder can be declared anywhere within a module definition using the `decoder` keyword, as shown below:
+### Procedural Decoder
+
+A procedural decoder can be declared anywhere within a module definition using the `decoder` keyword, as shown below:
 
 ```ruby
 decoder(<signal>) <block>
@@ -3880,6 +3895,38 @@ end
 ```
 
 Note that field bits do not need to be contiguous. For example, field `z` in the second entry spans non-adjacent bits.
+
+### Bit-level Decoder
+
+The bit-level decoder sets or resets individually a set of bit depending on the values of expressions. It takes as primary argument the list of expressions that are to be decoded, and then a cascade of arguments through the successive use of the `.()` operator as follows:
+
+```ruby
+sig <= decoder(<list of expression>).(out0, vals0).(out1, vals1).(..)
+```
+
+In the code above, `out0`, `out1`, and so, on are the signals whose value is to set or reset, and `vals0`, `vals1` are the corresponding sets of values that are compared to the primary arguments. If the values are equal, the corresponding signal is set, and it is reset otherwise. These values have to be given as an array of expressions, one per primary argument, but can be `nil` for indicating a don't care. For example, with the following code:
+
+```ruby
+decoder(a,b,c).(x,[_b010]).(y,[_b110,nil,_b11]).(z,[_b100,_b01,_b11])
+```
+
+`x` will be 1 if `a` is equal to `_b010`, and 0 otherwise; `y` will be 1 if `a` is equal to `_b110` and `c` is equal to `_b11`, and 0 otherwise; and `z` will be 1 if `a` is equal to `_b100`, `b` is equal to `_b01` and c is equal to `_b11`, and 0 otherwise.
+
+It is also possible to change how the comparisons results are reduced by specifying the operator to use through the last primary argument. For example, the decoder of the previous example can be converted to one which will set the signals if any of the corresponding equalities holds as follows:
+
+```ruby
+decoder(a,b,c,:|).(x,[_b010]).(y,[_b110,nil,_b11]).(z,[_b100,_b01,_b11])
+```
+
+### Expression Decoder
+
+The expression decoder is used as an expression and returns a bit-vector. It takes as argument a list of expressions whose first one is compared to each of the others. In case of equality, the corresponding bit of the result is set, otherwise it is reset. For example, with the following code:
+
+```ruby
+sig <= decoder(x,5,8,9)
+```
+
+`sig` will be `_b100` if `x` equals `5`, `_b010` if `x` equals `8`, `_b001` if `x` equals `9`, and `_b000` otherwise.
 
 
 ## FSM

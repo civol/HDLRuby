@@ -195,33 +195,42 @@ module HDLRuby::High::Std
       def initialize(sig,*values)
         @sig = sig
         @values = values
-        @composite = false
+        if @values.last.is_a?(::Symbol) then
+          @op = @values.pop
+        else
+          @op = :&
+        end
+        @targets = nil
       end
 
-      # Add a set of values to compare with.
-      def call(*set)
-        if @composite then
+      # Add a decoder line in composite case.
+      # +target+ is the target bit and +set+ is the of values which sets
+      # the target
+      def call(target,set)
+        if @targets then
           # Already composite, add the values.
+          @targets << target
           @values << set
         else
           # Transform the decoder with composite values.
           @sig = [ @sig, *@values ]
+          @targets = [ target ]
           @values = [ set ]
-          @composite = true
         end
+
+        # Generate the decode line.
+        target <= @sig.map.with_index do |sig,i|
+          set[i] ? (sig.to_expr == set[i]).as(HDLRuby::High.bit) : HDLRuby::High.top_user._b1
+        end.reduce(@op)
+
         return self
       end
 
       # Convert the expression if to an expression mux.
       def to_expr
+        raise "Not an expression decoder." if @targets
         return @values.map do |set|
-          if @composite then
-            @sig.map.with_index do |elem,i|
-              set[i] ? (elem.to_expr == set[i]).as(HDLRuby::High.bit) : HDLRuby::High.top_user._b1
-            end.reduce(:&)
-          else
-            (@sig.to_expr == set).as(HDLRuby::High.bit)
-          end
+          (@sig.to_expr == set).as(HDLRuby::High.bit)
         end.to_expr
       end
 
