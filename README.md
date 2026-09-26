@@ -73,7 +73,7 @@ __What's New__
 
 For HDLRuby version 3.9.6/3.9.7:
 
-* Added the expression decoder.
+* Added the bit-level decoder and the expression decoder.
 
 * Added `auto_connect` for letting HDLRuby looking for the signals to connect to the instances.
 
