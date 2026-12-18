@@ -85,7 +85,7 @@ For HDLRuby version 3.9.6/3.9.7:
 
 * Added the unary logic operators for bit reduction.
 
-* Removed 'nxor' and added 'eq' instead.
+* Maket he '==' an equal comparison instead of a NXOR.
 
 * Various bug fixes.
 
@@ -131,7 +131,7 @@ For HDLRuby version 3.8.0:
 
 * Added parallel enumerators (e.g., heach), allowing Ruby-like iteration for describing parallel hardware.
 
-* Added genererive programming using standard HDLRuby constructs (e.g., hif) -- there is no need to use Ruby code directly any more.
+* Added generative programming using standard HDLRuby constructs (e.g., hif) -- there is no need to use Ruby code directly any more.
 
 * Fixed compile bugs for windows.
 
@@ -238,7 +238,7 @@ For HDLRuby version 3.1.0:
 
 For HDLRuby version 3.0.0:
 
-* Intruduced this changelog section.
+* Introduced this changelog section.
 
 * Added [Sequencers](#sequencer-software-like-hardware-coding) for software-like hardware design.
 
@@ -344,7 +344,7 @@ hdrcc adder8.v -t adder8 --svg view
 * Compile a parameterized system `multer` from `multer_gen.rb`, generating a 16x16->32-bit YAML hardware description into the `multer` directory:
 
 ```bash
-hdrcc -V -t adder --param 16 adder_gen.rb adder
+hdrcc -y -t adder --param 16 adder_gen.rb adder
 ```
 
 * Compile system `multer` with inputs and output bit width is generic from `multer_gen.rb` input file to a 16x16->32-bit circuit whose low-level YAML description into directory `multer`:
@@ -443,7 +443,7 @@ To include standard Ruby code (e.g., helper libraries or tools), you must use th
 
 # HDLRuby programming guide
 
-HDLRuby is designed to bring the flexibility and expressiveness of the Ruby language to hardware description, while ensuring that the resulting designs remain synthesizable. The abstractions provided by HDLRuby are meant to aid in describing hardwareÑbut they do not alter the underlying execution model, which is RTL (Register Transfer Level) by construction.
+HDLRuby is designed to bring the flexibility and expressiveness of the Ruby language to hardware description, while ensuring that the resulting designs remain synthesizable. The abstractions provided by HDLRuby are meant to aid in describing hardware but they do not alter the underlying execution model, which is RTL (Register Transfer Level) by construction.
 
 Another key feature of HDLRuby is its native support for all features of the Ruby language.
 
@@ -487,7 +487,7 @@ This example demonstrates how to declare vector types. The signals `x`, `y`, and
 
 Line 6 illustrates a connection (similar to the `assign` statement in Verilog HDL), where `cout` and `z` are concatenated and connected to the result of an addition. Note that `x` is explicitly cast to a 9-bit value to preserve the carry-out. In HDLRuby, unlike Verilog HDL, operand types are strictly preserved. This means that adding two 8-bit values yields an 8-bit result unless explicitly extended. The goal is to avoid the type-related ambiguities found in Verilog, while keeping syntax lighter than VHDL.
 
-Conditional statements, common in RTL languages, are also supported in HDLRuby. However, unlike in Verilog or VHDL, HDLRuby conditionals can appear anywhere in a system bodyânot just within processes.
+Conditional statements, common in RTL languages, are also supported in HDLRuby. However, unlike in Verilog or VHDL, HDLRuby conditionals can appear anywhere in a system body and not just within processes.
 
 These include:
 
@@ -522,14 +522,15 @@ The conditional logic above can also be written more compactly using the `mux` e
 Or alternatively, the expression `hif` can be used too:
 
 ```ruby
-  [cout,z} <= x.as(bit[8..0] + hif(addbsub,~y + 1, y)
+  [cout,z] <= x.as(bit[8..0]) + hif(addbsub,~y + 1, y)
 ```
 
 __Note__
 
  * The `mux` expression orders its choices by selection value, whereas the `hif` expression puts the true case first, as expected for an if condition.
 
- * The `hif` expressions can be cascades using the dot `.` operator.
+ * The `hif` expressions can be cascades using the dot `.` operator separating parentheses lists.
+   When cascaded, each list's first element is a condition and the second is the value to return if the condition is met. The last list can have three elements, the last one being returned when no condition where met.
  For example the following code can be rewritten by a simple statement as given in the next code:
 
 ```ruby
@@ -699,7 +700,7 @@ Second, HDLRuby also provides high-level constructs that make it easier to descr
 For example, the `sequencer` construct allows to describe finite state
 machines using software code-like statements, including conditionals,
 loops and function calls. For example the following module describes a 
-simple 8-bit serializing circuit that emmits bit every 10 clock cycle.
+simple 8-bit serializing circuit that emits bit every 10 clock cycle.
 
 ```ruby
 system :serial do
@@ -718,7 +719,7 @@ system :serial do
       buf <= din ; ack <= 1
       8.stimes do
         buf <= buf >> 1
-        9.stimes
+        9.stimes {}
       end
     end
   end
@@ -733,7 +734,7 @@ In this example:
 
 * `swhile(condition)` loops until the condition becomes false; if it has no body, it waits passively.
 
-* `stimes(n)` is a shorthand for looping a block `n` times.
+* `n.stimes` is a shorthand for looping a block `n` times.
 
 * Each control-flow step in a sequencer (even inside loops) corresponds to one clock cycle, making timing behavior explicit and predictable.
 
@@ -894,7 +895,7 @@ In this example:
 
 * `heach_cons(2)` creates overlapping pairs (like a sliding window) to wire the flip-flops together.
 
-If you don¿t need a specific subcomponent like `dff_full`, you can describe the shift register more concisely using a bit vector:
+If you don't need a specific subcomponent like `dff_full`, you can describe the shift register more concisely using a bit vector:
 
 ```ruby
 system :shifter do |n|
@@ -958,11 +959,11 @@ In this version:
 
 * `ins` is an array of inputs with size `coefs.size`
 
-* `[-coefs.size]` is shorthand for declaring an array indexed in the forward direction (`[0..coefs.size - 1]`)
+* The negative sign in `[-coefs.size]` is shorthand for declaring an array indexed in the forward direction (`[0..coefs.size - 1]`)
 
-* `hzip` pairs each input with its coefficient (like Ruby¿s `zip`)
+* `hzip` pairs each input with its coefficient (like Ruby's `zip`)
 
-* `hreduce` accumulates the products into a final sum (like Ruby¿s `reduce`)
+* `hreduce` accumulates the products into a final sum (like Ruby's `reduce`)
 
 This version supports any number of coefficients and any data type.
 Example instantiation (with 16 coefficients):
@@ -1115,7 +1116,7 @@ This separation between:
 
 * the internal hardware representation (handled by `HDLRuby::Low`)
 
-allows HDLRuby to incorporate advanced programming features¿such as iterators, generics, and metaprogramming -- without affecting the synthesizability of the resulting hardware description.
+allows HDLRuby to incorporate advanced programming features such as iterators, generics, and metaprogramming -- without affecting the synthesizability of the resulting hardware description.
 
 ---
 
@@ -1327,7 +1328,7 @@ mem8_16I.(clk: clk, rwb: rwb)
 ```
 
 This also allows partial connections (e.g., leaving out addr or data).
-But you can also list the connections in order of port decleration:
+But you can also list the connections in order of port declaration:
 
 ```
 mem8_16I.(clk, rwb, addr, data)
@@ -1398,9 +1399,11 @@ __Notes__:
 
 * The notation `_hXY` represents an explicit 8-bit hexadecimal value where `X` and `Y` are hex digits (e.g., `_h0A` is an 8-bit 10).
 
+* [-8] indicates a big endian bit ordering.
+
 * By default:
    
-  * Ruby integers (e.g., `42`) are treated as 64-bit HDLRuby values.
+  * Ruby integer literals (e.g., `42`) are treated as 64-bit HDLRuby values.
 
   * HDLRuby literals prefixed with `_` (e.g., `_b1010`, `_h0F`) have a bit-width corresponding to their representation.
 
@@ -1476,7 +1479,7 @@ system :sys do
 end
 ```
 
-There rules for name collisions are the following: 
+The rules for name collisions are the following: 
 
 * Within the same scope, you cannot declare two signals or instances with the same name.
 
@@ -1540,7 +1543,7 @@ Each process is activated when any event in its sensitivity list occurs. An even
 
 * `negedge` -- falling edge
 
-* `anyedge` -- any edge (can be ommitted)
+* `anyedge` -- any edge (can be omitted)
 
 For example:
 
@@ -1555,7 +1558,7 @@ The sensitivity list is evaluated at runtime, and processes are executed once pe
 See [Events](#events) for more details.
 
 
-Statements include assingments, conditionals and blocks.
+Statements include assignments, conditionals and blocks.
 You can also declare inner signals within these statements; they will be local to the current process.
 Statements are described in more detail in section [statements](#statements). In this section, we focus on assignment statements and block statements.
 
@@ -1628,7 +1631,7 @@ par(<sensibility list>) do
 end
 ```
 
-To summarize this section, here is a behavioral description of a 16-bit shift register with asynchronous reset (`hif` and `helse` are keywords used for specifying hardware `if` and `else` control statements).
+To summarize this section, here is a behavioral description of a 16-bit shift register with synchronous reset (`hif` and `helse` are keywords used for specifying hardware `if` and `else` control statements).
 
 ```ruby
 system :shift16 do
@@ -1958,21 +1961,19 @@ Each signal and expression in HDLRuby is associated with a data type that define
 
 ### Type Construction
 
-There are five basic types, `bit`, `signed`, `unsigned`, `integer`, and `float` that represent respectively single bit logical values, single-bit unsigned values, single-bit signed values, Ruby integer values, and Ruby floating-point values (double precision). The first three types are HW and support four-valued logic, whereas the two last ones are SW (but are compatible with HW) and only support Boolean logic. Ruby integers can represent any element of **Z** (the mathematical integers) and have for that purpose a variable bit-width.
+There are four basic types in HDLRuby: `bit`, `signed`, integer`. These represent, respectively:
 
-There are five basic types in HDLRuby: `bit`, `signed`, `unsigned`, `integer`, and `float`. These represent, respectively:
-
-* Single-bit logical values (`bit`)
-
-* Single-bit unsigned values (`unsigned`), equivalent to `bit`
+* Single-bit logical values (`bit`), can be also be written `unsigned`
 
 * Single-bit signed values (`signed`)
 
-* Ruby integer values (`integer`)
+* 64-bit integer values (`integer`)
 
-* Ruby floating-point values in double precision (`float`), not supported for simulation or synthesis yet
+There is an additional data type for floating-point values, but it is not supported for simulation or systhesis yet, so its usage in not recommended:
 
-The first three types are hardware types and support four-valued logic (`0`, `1`, `Z`, and `X`), while the last two are software types. Although software types are compatible with hardware types, they support only Boolean logic.
+* Ruby floating-point values in double precision (`float`)
+
+The first two types are hardware types and support four-valued logic (`0`, `1`, `Z`, and `X`), while the last two are software types. Although software types are compatible with hardware types, they support only Boolean logic.
 
 Additional types can be constructed using a combination of the following two type operators:
 
@@ -2244,15 +2245,15 @@ __Conversion Operators:__
 | `reverse`     | Reverse the bit order         |
 | `ljust`       | Increase width from the left, preserving the sign  |
 | `rjust`       | increase width from the right, preserving the sign |
-| `zext`        | zero extension (converts to unsigned if signed)    |
-| `sext`        | sign extension (converts to sign if unsigned)      |
+| `zext`        | zero extension    |
+| `sext`        | sign extension    |
 
 __Selection/Concatenation Operators:__
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;symbol&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | description&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; |
 | :---          | :---                          |
-| `[]`          | sub-vector selection          |
-| `@[]`         | concatenation operator        |
+| `[]`          | (suffix) sub-vector selection          |
+| `[]`          | (standalone) concatenation operator        |
 | `.`           | field selection               |
 
 
@@ -2275,7 +2276,7 @@ __Note__: The first `<=` in a statement is always interpreted as an assignment o
 
 #### Arithmetic Operators
 
-Arithmetic operators automatically convert operands to vectors of `bit`, `unsigned` or `signed` values, or to `integer`, or `float` values.  The binary arithmetic operators are `+`, `-`, `*`, `%`. The unary arithmetic operators are `+` (indentity) and `-` (negation). All behave the same way as their Ruby equivalents.
+Arithmetic operators automatically convert operands to vectors of `bit`, `unsigned` or `signed` values, or to `integer`, or `float` values.  The binary arithmetic operators are `+`, `-`, `*`, `%`. The unary arithmetic operators are `+` (identity) and `-` (negation). All behave the same way as their Ruby equivalents.
 
 #### Comparison operators
 
@@ -2316,9 +2317,9 @@ __Note__: There are no Boolean (`&&`, `||`) operators in HDLRuby for two reasons
 __Shift Operators:__
 
 The shift operators are `<<` (left shift) and `>>` (right shift).
-These preserve the sign for `signed` types and do not change bit width. Their behavior matches that of Ruby.
+These preserve the sign for `signed` types and do not change bit width. Their behavior matches that of Ruby. `lr` (left shift) and `ls` (right shift) can also be used as method call for the same operation.
 
-The rotation operators are `rl` (left rotate) and `rr` (right rotate).
+The rotation operators are `lr` (left rotate) and `rr` (right rotate).
 Like shifts, they preserve sign and bit width. Since Ruby lacks rotation operators, these are implemented as methods and used as follows:
 
 ```ruby
@@ -2479,13 +2480,13 @@ __Notes__:
 * Like Ruby `Proc` objects, the last statement in a function is treated as its return value. For example, the following function returns `1` (and takes no arguments):
 
   ```ruby
-  function :one { 1 }
+  hdef :one { 1 }
   ```
    
 * Functions can accept any type of object as an argument, including variadic arguments and code blocks. For example, the following function applies a block of code passed via `&code` to each argument passed via `*args`:
 
   ```ruby
-  function :apply do |*args, &code|
+  hdef :apply do |*args, &code|
      args.each { |arg| code.call(args) }
   end
   ```
@@ -2641,7 +2642,7 @@ __Notes:__
 
 * The bit width of an input or output port matches that of the signal it is connected to. From the software perspective, however, all port values are converted to the C type `long long`.
 
-* If the language is Ruby, the `code` section can use a Ruby `Proc` objecct in place of a file name.
+* If the language is Ruby, the `code` section can use a Ruby `Proc` object in place of a file name.
 
 
 
@@ -2662,7 +2663,7 @@ For Ruby programs, you may declare multiple source files, and plain Ruby code ca
 For C programs, however, the code must first be compiled, and the code declaration must refer to the resulting compiled file (not the source). For instance, if the echo function were implemented in C, the declaration would be:
 
 ```ruby
-   program(:c, :echo) do
+   program(:c, 'echo') do
       actport req.posedge
       inport  inP:  count
       outport outP: val
@@ -2954,7 +2955,7 @@ For example, all of the following expressions represent one second:
 ```
 
 
-### Time Processs and Time Statements
+### Time Processes and Time Statements
 
 Like other HDLs, HDLRuby provides specific statements to model the passage of time. These statements are not synthesizable and are intended for simulation only, such as modeling a hardware component’s environment.
 
@@ -3961,7 +3962,7 @@ Where:
 
 * `kind` is the type of state (reset, state, sync, or async).
 
-* `name` is he state name (as a symbol).
+* `name` is the state name (as a symbol).
 
 * `block` is the actions to execute when the FSM is in that state.
 
@@ -4005,7 +4006,7 @@ Where:
 
 * `condition`: A signal whose value is used as an index.
 
-* `names`: A list of target states. The condition’s value selects one of them by index.
+* `names`: A list of target states given by symbol name. The condition’s value selects the one whose position in the argument lists corresponds the condition value, starting from 0 for the first state of the list.
 
 For example:
 
@@ -4031,7 +4032,7 @@ For example, the following code describes an FSM describing a circuit that check
 
 __Example__
 
-The following example defines an FSM that detects a sequence of button presses (`but_a` followed by `but_b`) and sets the output ok accordingly:
+The following example defines an FSM that detects a sequence of button presses (`but_a` followed by `but_b`) and sets the output `ok` accordingly:
 
 ```ruby
 fsm(clk.posedge,rst,:sync) do
@@ -4086,6 +4087,7 @@ To enable static mode, use `:static` as the FSM's execution mode:
 fsm(clk.posedge,rst,:static)
    state(:st_0) do
       next_state(:st_1)
+   end
    state(:st_1) do
       hif(cond) { next_state(:st_1) }
       helse { next_state(:st_0) }
@@ -4134,15 +4136,15 @@ Parallel enumerators provide several control methods:
 
 * `heach_with_object(<obj>)`: Iterates over each element with a custom object. Returns an enumerator or performs iteration if a block is given.
 
-* `with_index`: Identical to `seach_with_index`.
+* `with_index`: Identical to `heach_with_index`.
 
-* `with_object(<obj>)`: Identical to `seach_with_object`.
+* `with_object(<obj>)`: Identical to `heach_with_object`.
 
 * `clone`: Creates a new enumerator over the same elements.
 
 * `+`: Concatenates two enumerators.
 
-Additionaly, it is possible to exit an enumeration loop using the following command:
+Additionally, it is possible to exit an enumeration loop using the following command:
 
 * `hbreak`: Exits the current enumeration loop, or the current process if present in the top-level `hif` branch of a process when the condition is met. This second usage helps improve the readability of reset conditions, as shown in the following code:
 
@@ -4159,12 +4161,12 @@ end
 The code above is equivalent to the following one, but it clearly shows that the reset is an exception.
 
 ```ruby
-par(clk.posdege) do
+par(clk.posedge) do
   hif(reset) do
     <do some reset work>
   end
   helse do
-    <normanl execution>
+    <normal execution>
   end
 end
 ```
@@ -4185,7 +4187,7 @@ Each method name corresponds to its Ruby counterpart, prefixed with an `h` (for 
 
  <!-- * `hcompact`: Hardware implementation of `compact`. However, since there is no nil value in HW, use 0 instead for compacting. Returns a vector signal containing the compaction result. -->
 
-* `hcount`: Hardware implementation of `count`. Returns a signal whose bit width matches the size of the enumerator containing the count result.
+* `hcount`: Hardware implementation of `count`. Returns a signal wide enough to hold the maximum count.
 
 <!-- * `hcycle`: Hardware implementation of `cycle`. -->
 
@@ -4282,7 +4284,7 @@ sequencer(<clock>,<start>) <block>
 
 Where:
 
-* `clock` is the signal (or event, such as `posedge` or `negedge`) that advances the sequencer.
+* `clock` is the signal or the event (`posedge` or `negedge`) that advances the sequencer. When `clock` is a signal, it is converted to a posedge event.
 
 * `start` is the signal (or event) that starts the sequencer.
 
@@ -4303,6 +4305,8 @@ The sequence block behaves like a `seq` block but includes the following softwar
 * `selse <block>`: Executes `block` if none of the previous conditions were met.
 
 * `swait(<condition>)`: Waits until `condition` becomes true (not `0`).
+
+* `sloop <block>`: Repeats `block` infinitely.
 
 * `swhile(<condition>) <block>`: Repeats `block` while condition is true (not `0`).
 
@@ -4370,7 +4374,7 @@ system :a_circuit do
    sequencer(clk.posedge,start) do
       a <= 0
       b <= 1
-      swhile(v < 100) do
+      swhile(b < 100) do
          b <= a + b
          a <= b - a
       end
@@ -4427,6 +4431,20 @@ sequencer(clk.posedge,start) do
 end
 ```
 
+_Example 5: Waiting for an external condition.
+
+```ruby
+inner :clk, :start
+[8].inner cnt: 0 # Will be increased externally
+inner flag  # Indicates cnt is more than 100.
+
+
+sequencer(clk.posedge,start) do
+   flag <= 0
+   swait(cnt>100)
+   flag <= 1
+end
+```
 
 ### HDLRuby Sequential Enumerators and Enumerable Objects
 
@@ -4574,7 +4592,7 @@ Here are the available methods in detail:
 
 #### Shared Signals
 
-s with any other process, multiple sequencers cannot write to the same signal. Doing so would cause race conditions, which can physically damage the device if permitted. In standard RTL design, this issue is typically handled using three-state buses, multiplexers, and arbiters.
+As with any other process, multiple sequencers cannot write to the same signal. Doing so would cause race conditions, which can physically damage the device if permitted. In standard RTL design, this issue is typically handled using three-state buses, multiplexers, and arbiters.
 
 However, HDLRuby sequencers introduce a special kind of signal called a *shared signal*, which abstracts away these implementation details and prevents race conditions.
 
@@ -4671,13 +4689,13 @@ The following example defines an arbiter named `ctrl_xy` that manages access to 
 
 ```ruby
 input :clk, :start
-[8].shared x, y
+[8].shared :x, :y
 arbiter(:ctrl_xy).(x,y)
 
 sequencer(clk.posedge,start) do
    ctrl_xy <= 1
    x <= 0 ; y <= 0
-   5.stime do |i|
+   5.stimes do |i|
       x <= x + 1
       y <= y + 2
    end
@@ -4687,7 +4705,7 @@ end
 sequencer(clk.posedge,start) do
    ctrl_xy <= 1
    x <= 2; y <= 1
-   10.stime do |i|
+   10.stimes do |i|
       x <= x + 2
       y <= y + 1
    end
@@ -4747,7 +4765,7 @@ In this example:
 
 * `acq` is a bit vector where bit 0 corresponds to sequencer 0, bit 1 to sequencer 1, etc.
 
-* he policy toggles `priority_xy` after each access, thereby switching priority between sequencers.
+* The policy toggles `priority_xy` after each access, thereby switching priority between sequencers.
 
 
 #### Monitors
@@ -4784,7 +4802,7 @@ monitor(:ctrl_xy).(x,y)
 sequencer(clk.posedge,start) do
    ctrl_xy.lock
    x <= 0 ; y <= 0
-   5.stime do |i|
+   5.stimes do |i|
       x <= x + 1
       y <= y + 2
    end
@@ -4794,7 +4812,7 @@ end
 sequencer(clk.posedge,start) do
    ctrl_xy.lock
    x <= 2; y <= 1
-   10.stime do |i|
+   10.stimes do |i|
       x <= x + 2
       y <= y + 1
    end
@@ -4821,9 +4839,11 @@ To define functions that do support sequencer-specific constructs, use `sdef` in
    sdef :<function_name> do |<arguments>|
    # Sequencer code
    end
-```
+``
 
-Functions defined with `sdef` can be declared anywhere in an HDLRuby description but can only be called from within a sequencer.
+For returning from a `sdef` function the `sreturn(value)` command must be used where `value` is the value returned by the function.
+
+Functions defined with `sdef` can be declared anywhere in an HDLRuby description but can only be called from within a sequencer. 
 
 __Recursion Support__
 
@@ -5136,7 +5156,7 @@ For example, the following code prints `Hello` ten times using Ruby's `puts` met
 
 ```ruby
 sequencer do
-   stimes.10 do
+   10.stimes do
       ruby { puts "Hello" }
    end
 end.()
@@ -5267,212 +5287,6 @@ For example, the following code converts the floating-point number 3.178 to a fi
 3.178.to_fix(16)
 ```
 
-<!--
-
-## Channel
-<a name="channel"></a>
-
-This library provides a unified interface to complex communication protocols through a new kind of component called the channels that abstract the details of communication protocols. The channels can be used similarly to the ports of a system and are used through a unified interface so that changing the kind of channel, i.e., the communication protocol, does not require any modification of the code.
-
-### Using a channel
-
-A channel is used similarly to a pipe: it has an input where data can be written and an output where data can be read. The ordering of the data and the synchronization depend on the internals of the channel, e.g., a channel can be FIFO or LIFO. The interaction with the channel is done using the following methods:
-
-* `write(<args>) <block>`: write to the channel and execute `block` when `write` completes. `args` is a list of arguments required for performing the write that depends on the channel.
-
-* `read(<args>) <block>`: read the channel and execute `block` when the read completes. `args` is a list of arguments required for performing the write that depends on the channel.
-
-
-For example, a system sending successive 8-bit values through a channel can be described as follows:
-
-```ruby
-system :producer8 do |channel|
-    # Inputs of the producer: clock and reset.
-    input :clk, :rst
-    # Inner 8-bit counter for generating values.
-    [8].inner :counter
-
-    # The value production process
-    par(clk.posedge) do
-        hif(rst) { counter <= 0 }
-        helse do
-            channel.write(counter) { counter <= counter + 1 }
-        end
-    end
-end
-```
-
-__Note__: In the code above, the channel is passed as a generic argument of the system.
-
-The access points to a channel can also be handled individually by declaring ports using the following methods:
- 
-* `input <name>`: declares a port for reading from the channel and associates them to `name` if any
-
-* `output <name>`: declares a port for writing to the channel and associates them to `name` if any
-
-* `inout <name>`: declares a port for reading and writing to the channel and associates them to `name` if any
-
-Such a port can then be accessed using the same `read` and `write` method of a channel, the difference being that they can also be configured for new access procedures using the `wrap` method:
-
-* `wrap(<args>) <code>`: creates a new port whose read or write procedure has the elements of `<args>` and the ones produced by `<code>` assigned to the arguments of the read or write procedure.
-
-For example, assuming `mem` is a channel whose read and write access have as argument the target address and data signals, the following code creates a port for always accessing at address 0:
-
-```ruby
-  addr0 = channel.input.wrap(0) 
-```
-
-### Channel branches
-
-Some channels may include several branches, they are accessed by name using the following method:
- 
-* `branch(<name>)`: gets branch named `name` from the channel. This name can be any ruby object (e.g., a number) but it will be converted internally to a ruby symbol.
-
-A branch is a full-fledged channel and is used identically. For instance, the following code gets access to branch number 0 of channel `ch`, gets its inputs port, reads it, and put the result in signal `val` on the rising edges of signal `clk`:
-
-```ruby
-br = ch.branch(0)
-br.input
-par(clk.posedge) { br.read(val) }
-```
-
-### Declaring a channel
-
-A new channel is declared using the keyword `channel` as follows:
-
-```ruby
-channel <name> <block>
-```
-
-Where `name` is the name of the channel and `block` is a procedure block describing the channel. This block can contain any HDLRuby code, and is comparable to the content of a block describing a system with the difference that it does not have standard input, output, and inout ports are declared differently, and that it supports the following additional keywords:
-
-* `reader_input <list of names>`: declares the input ports on the reader side. The list must give the names of the inner signals of the channel that can be read using the reader procedure.
-
-* `reader_output <list of names>`: declares the output ports on the reader side. The list must give the names of the inner signals of the channel that can be written using the reader procedure.
-
-* `reader_inout <list of names>`: declares the inout ports on the reader side. The list must give the names of the inner signals of the channel that can be written using the reader procedure.
-
-* `writer_input <list of names>`: declares the input ports on the writer side. The list must give the names of the inner signals of the channel that can be read using the writer procedure.
-
-* `writer_output <list of names>`: declares the output ports on the writer side. The list must give the names of the inner signals of the channel that can be written using the writer procedure.
-
-* `writer_inout <list of names>`: declares the inout ports on the writer side. The list must give the names of the inner signals of the channel that can be written using the writer procedure.
-
-* `accesser_input <list of names>`: declares the input ports on both the reader and writer sides. The list must give the names of the inner signals of the channel that can be read using the writer procedure.
-
-* `accesser_output <list of names>`: declares the output ports on both the reader and writer sides. The list must give the names of the inner signals of the channel that can be written using the writer procedure.
-
-* `accesser_inout <list of names>`: declares the inout ports on both the reader and writer sides. The list must give the names of the inner signals of the channel that can be written using the writer procedure.
-
-* `reader <block>`: defines the reader's access procedure.
-   This procedure is invoked by the method `read` of the channel (please refer to the previous example).
- The first argument of the block must be the following:
-   - `blk`: the block to execute when the read completes.
- Other arguments can be freely defined and will be required by the `read` method.
-
-* `writer < block>`: defines the writer's access procedure.
-   This procedure is invoked by the method `write` of the channel (please refer to the previous example).
- The first argument of the block must be the following:
-   - `blk`: the block to execute when the write completes.
- Other arguments can be freely defined and will be required by the `write` command.
-
-* `brancher(name) <block>`: defines branch named +name+ described in `block`. The content of the block can be any content valid for a channel, with the additional possibility to access the internals of the upper channel.
-
-For example, a channel implemented by a simple register of generic type `typ`, that can be set to 0 using the `reset` command can be described as follows:
-
-```ruby
-channel :regch do |typ|
-   # The register.
-   typ.inner :reg
-
-   # The reader procedure can read reg
-   reader_input :reg
-   # The writer procedure can write reg
-   writer_output :reg
-
-   # Declares a reset
-   command(:reset) { reg <= 0 }
-
-   # Defines the reader procedure.
-   reader do |blk,target|
-      target <= reg
-      blk.call if blk
-   end
-
-   # Defines the writer procedure.
-   writer do |blk,target|
-      reg <= target
-      blk.call if blk
-   end
-end
-```
-
-__Notes__:
-
-* The described channel assumes that the `write` method of the channel is invoked within a clocked process (otherwise, the register will become a latch).
-
-* The described channel supports the `read` and `write` methods to be invoked with or without a block.
-
-
-Like systems, a channel must be instantiated for being used, and the instantiation procedure is identical: 
-
-```ruby
-<channel name> :<instance name>
-```
-
-And in case there is a generic parameter, the instantiation procedure is as follows:
-
-```ruby
-<channel name>(:<instance name>).(<generic parameters>)
-```
-
-After a channel is instantiated, it must be linked to the circuits that will communicate through it. This is done when instantiating these circuits. If a circuit reads or writes on the channel, it will be instantiated as follows:
-
-```ruby
-<system name>(<channel instance>).(:<instance name>).(<circuit standard connections>)
-```
-
-
-__Notes__:
-
-* It is possible for a circuit to access several channels. For that purpose, each channel must be passed as generic arguments, and their corresponding `reader_signals` and `writer_signals` are to be put in the order of declaration.
-
-* It is also possible for a circuit to read and write on the same channel. For that purpose, the channel will be passed several times as generic arguments, and the corresponding `reader_signals` and `writer_signals` are to be put in the order of declaration.
-
-The following code is an example instantiating the register channel presented above for connecting an instance of `producer8` and another circuit called `consumer8`:
-
-```ruby
-# System wrapping the producer and the consumer circuits.
-system :producer_consumer8 do
-   # The clock and reset of the circuits
-   input :clk, :rst
-
-   # Instance of the channel (using 8-bit data).
-   regch([8]).(:regchI)
-
-   # Reset the channel on positive edges of signal rst.
-   regchI.reset.at(rst.posedge)
-
-   # Instantiate the producer.
-   producer8(regch).(:producerI).(clk,rst)
-
-   # Instantiate the consumer.
-   consumer8(regch).(:consumerI).(clk.rst)
-end
-```
-
-__Note__: The code of the circuits, in the examples `producer8`, `consumer8`, and `producer_consummer8` is independent of the content of the channel. For example, the sample `with_channel.rb` (please see [samples](#sample-hdlruby-descriptions)) uses the same circuits with a channel implementing handshaking.
-
--->
-
-<!---
-
-## Pipeline
-<a name="pipeline"></a>
-
-This library provides a construct for an easy description of pipeline architectures.
-
--->
 
 # Sample HDLRuby descriptions
 
