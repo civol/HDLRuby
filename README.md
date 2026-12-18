@@ -71,7 +71,9 @@ hdrcc --get-tuto
 
 __What's New__
 
-For HDLRuby version 3.9.6/3.9.7:
+For HDLRuby version 3.9.6/3.9.7/3.9.8:
+
+* Fixed the README.md documentation.
 
 * Added the bit-level decoder and the expression decoder.
 
