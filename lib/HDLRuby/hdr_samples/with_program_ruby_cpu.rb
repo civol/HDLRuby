@@ -179,7 +179,7 @@ system :with_ruby_prog_cpu do
             # Now can get the 8 bits.
             8.stimes do
                 # Wait one Rx cycle.
-                rxCYCLE.stimes;
+                rxCYCLE.stimes {};
                 # Get one bit.
                 rx_bits <= [rx_bits[6..0],rx]
             end

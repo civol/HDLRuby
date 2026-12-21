@@ -346,7 +346,7 @@ hdrcc adder8.v -t adder8 --svg view
 * Compile a parameterized system `multer` from `multer_gen.rb`, generating a 16x16->32-bit YAML hardware description into the `multer` directory:
 
 ```bash
-hdrcc -y -t adder --param 16 adder_gen.rb adder
+hdrcc -y -t multer --param 16 multer_gen.rb multer
 ```
 
 * Compile system `multer` with inputs and output bit width is generic from `multer_gen.rb` input file to a 16x16->32-bit circuit whose low-level YAML description into directory `multer`:
@@ -742,7 +742,7 @@ In this example:
 
 This example uses `buf` to hold the 8-bit input and shift it right each cycle to serialize it bit by bit onto the `bout` output.
 
-Other HDLRuby high-level contructs includes:
+Other HDLRuby contructs include:
 
 * Iterators (both parallel and sequential)
 
@@ -1448,7 +1448,7 @@ sub do
 end
 ```
 
-This is useful for organizing code or isolating declarations. Objects declared inside a sub block are not accessible outside of it.
+This is useful for organizing code or isolating declarations. Objects declared inside a sub-block are not accessible outside of it.
 
 For example, the following system includes a one-level nested scope:
 
@@ -1632,6 +1632,8 @@ par(<sensibility list>) do
    ...
 end
 ```
+
+By default, the `hif`, `helsif` and `helse` conditional statements create a sub-block with the current execution mode. This mode can be changed by adding the `seq` or `par` keywords as an argument as shown in a few examples below.
 
 To summarize this section, here is a behavioral description of a 16-bit shift register with synchronous reset (`hif` and `helse` are keywords used for specifying hardware `if` and `else` control statements).
 
@@ -1963,15 +1965,15 @@ Each signal and expression in HDLRuby is associated with a data type that define
 
 ### Type Construction
 
-There are four basic types in HDLRuby: `bit`, `signed`, integer`. These represent, respectively:
+There are three basic types in HDLRuby: `bit`, `signed`, integer`. These represent, respectively:
 
-* Single-bit logical values (`bit`), can be also be written `unsigned`
+* Single-bit logical values (`bit`), can also be written `unsigned`
 
 * Single-bit signed values (`signed`)
 
 * 64-bit integer values (`integer`)
 
-There is an additional data type for floating-point values, but it is not supported for simulation or systhesis yet, so its usage in not recommended:
+There is an additional data type for floating-point values, but it is not supported for simulation or systhesis yet, so its usage is not recommended:
 
 * Ruby floating-point values in double precision (`float`)
 
@@ -2319,7 +2321,7 @@ __Note__: There are no Boolean (`&&`, `||`) operators in HDLRuby for two reasons
 __Shift Operators:__
 
 The shift operators are `<<` (left shift) and `>>` (right shift).
-These preserve the sign for `signed` types and do not change bit width. Their behavior matches that of Ruby. `lr` (left shift) and `ls` (right shift) can also be used as method call for the same operation.
+These preserve the sign for `signed` types and do not change bit width. Their behavior matches that of Ruby. `ls` (left shift) and `rs` (right shift) can also be used as method call for the same operation.
 
 The rotation operators are `lr` (left rotate) and `rr` (right rotate).
 Like shifts, they preserve sign and bit width. Since Ruby lacks rotation operators, these are implemented as methods and used as follows:
@@ -3119,7 +3121,7 @@ end
 For example, the following code defines a bit-vector type with a generic bit width parameter `width`:
 
 ```ruby
-type(:bitvec) { |width| bit[width] }
+typedef(:bitvec) { |width| bit[width] }
 ```
 
 As with modules, the generic parameters of types can be any kind of object. It is also possible to use variadic arguments.
@@ -4060,7 +4062,7 @@ end
 
 __About Goto Behavior__
 
-`goto` statements are global within a state. Their position in the block does not affect execution order. For example, both of the following result in an unconditional transition to `:st_a`:
+`goto` is collected at parse time regardless of its position in the block. For example, wrapping it in an `hif` as bellow does not make the transition conditional — the state machine will always transition to the target.
 
 ```ruby
    state(:st_0) do
@@ -4071,7 +4073,7 @@ __About Goto Behavior__
    end
 ```
 
-However, to make the transition conditional, write:
+For the example above, if one wants to make a conditional transition in state `:st_1`, the following must be written:
 
 ```ruby
    state(:st_1) do
@@ -4086,7 +4088,7 @@ While `goto` simplifies FSM design in most cases, sometimes finer control is nee
 To enable static mode, use `:static` as the FSM's execution mode:
 
 ```ruby
-fsm(clk.posedge,rst,:static)
+fsm(clk.posedge,rst,:static) do
    state(:st_0) do
       next_state(:st_1)
    end
@@ -4526,7 +4528,7 @@ Here are the available methods in detail:
 
 * `scompact`: Sequencer implementation of`compact`. Since there is no `nil` in HDLRuby, the value `0` is used instead. Returns a vector signal containing the compacted result.
 
-* `scount`: Sequencer implementation of`count`. Returns a signal whose bit width matches the enumerator’s size, representing the count result.
+* `scount`: Sequencer implementation of`count`. Returns a signal whose bit width matches the enumerator maximum value's bit width, representing the count result.
 
 * `scycle`: Sequencer implementation of `cycle`.
 
@@ -5176,7 +5178,7 @@ For example, the following code prints `Hello 0` through `Hello 9` when executed
 
 ```
 sequencer do
-   stimes.10 do |i|
+   10.stimes do |i|
       text("puts \"Hello %d\"",i)
    end
 end.()
@@ -5280,7 +5282,7 @@ __Converting Literals to Fixed-Point__
 A method is also provided to convert numeric literals (such as integers or floats) to fixed-point format:
 
 ```ruby
-<litteral>.to_fix(<number_of_bits_after_the_decimal_point>)
+<literal>.to_fix(<number_of_bits_after_the_decimal_point>)
 ```
 
 For example, the following code converts the floating-point number 3.178 to a fixed-point representation with 16 fractional bits:
