@@ -343,12 +343,6 @@ hdrcc -v adder.rb adder
 hdrcc adder8.v -t adder8 --svg view
 ```
   
-* Compile a parameterized system `multer` from `multer_gen.rb`, generating a 16x16->32-bit YAML hardware description into the `multer` directory:
-
-```bash
-hdrcc -y -t multer --param 16 multer_gen.rb multer
-```
-
 * Compile system `multer` with inputs and output bit width is generic from `multer_gen.rb` input file to a 16x16->32-bit circuit whose low-level YAML description into directory `multer`:
 
 ```bash
@@ -742,7 +736,7 @@ In this example:
 
 This example uses `buf` to hold the 8-bit input and shift it right each cycle to serialize it bit by bit onto the `bout` output.
 
-Other HDLRuby contructs include:
+Other HDLRuby constructs include:
 
 * Iterators (both parallel and sequential)
 
@@ -1965,7 +1959,7 @@ Each signal and expression in HDLRuby is associated with a data type that define
 
 ### Type Construction
 
-There are three basic types in HDLRuby: `bit`, `signed`, integer`. These represent, respectively:
+There are three basic types in HDLRuby: `bit`, `signed`, `integer`. These represent, respectively:
 
 * Single-bit logical values (`bit`), can also be written `unsigned`
 
@@ -1973,7 +1967,7 @@ There are three basic types in HDLRuby: `bit`, `signed`, integer`. These represe
 
 * 64-bit integer values (`integer`)
 
-There is an additional data type for floating-point values, but it is not supported for simulation or systhesis yet, so its usage is not recommended:
+There is an additional data type for floating-point values, but it is not supported for simulation or synthesis yet, so its usage is not recommended:
 
 * Ruby floating-point values in double precision (`float`)
 
@@ -2321,20 +2315,20 @@ __Note__: There are no Boolean (`&&`, `||`) operators in HDLRuby for two reasons
 __Shift Operators:__
 
 The shift operators are `<<` (left shift) and `>>` (right shift).
-These preserve the sign for `signed` types and do not change bit width. Their behavior matches that of Ruby. `ls` (left shift) and `rs` (right shift) can also be used as method call for the same operation.
+These preserve the sign for `signed` types and do not change bit width. Their behavior matches that of Ruby. `ls` (left shift) and `rs` (right shift) can also be used as a method call for the same operation.
 
 The rotation operators are `lr` (left rotate) and `rr` (right rotate).
 Like shifts, they preserve sign and bit width. Since Ruby lacks rotation operators, these are implemented as methods and used as follows:
 
 ```ruby
-<expression>.rl(<other expression>)
+<expression>.lr(<other expression>)
 <expression>.rr(<other expression>)
 ```
 
 For example, to rotate the bits of signal `sig` to the left by 3 positions:
 
 ```ruby
-sig.rl(3)
+sig.lr(3)
 ```
 
 More complex shifts and rotations can also be implemented using selection and concatenation. See the [Concatenation and selection operators](#concatenation-and-selection-operators) for details. 
@@ -4062,7 +4056,7 @@ end
 
 __About Goto Behavior__
 
-`goto` is collected at parse time regardless of its position in the block. For example, wrapping it in an `hif` as bellow does not make the transition conditional — the state machine will always transition to the target.
+`goto` is collected at parse time regardless of its position in the block. For example, wrapping it in an `hif` as below does not make the transition conditional — the state machine will always transition to the target.
 
 ```ruby
    state(:st_0) do
